@@ -91,6 +91,13 @@
     sheet.hidden = false;
   }
   function closeSheet() { sheet.hidden = true; }
+  function notify(msg) {
+    openSheet(`<p class="center" style="font-size:1.05rem">${h(msg)}</p><button class="btn primary block" data-close>OK</button>`);
+  }
+  function ask(msg, yesLabel, onYes) {
+    openSheet(`<p class="center" style="font-size:1.05rem">${h(msg)}</p><div class="btn-row"><button class="btn" data-close>Abbrechen</button><button class="btn primary" id="askYes" style="background:var(--danger);border-color:var(--danger)">${h(yesLabel)}</button></div>`);
+    document.getElementById("askYes").onclick = () => { closeSheet(); onYes(); };
+  }
   sheet.addEventListener("click", (e) => { if (e.target === sheet || e.target.closest("[data-close]")) closeSheet(); });
 
   function intervalLabel(card, grade) {
@@ -291,7 +298,7 @@
       if (a === "addall") {
         let added = 0;
         for (const vv of data.v) { const key = `${n}:${vv.a}`; if (!S.state.verses[key]) { S.gradeVerse(key, 3); added++; } }
-        alert(added ? `${added} Verse wurden ins Wiederholen aufgenommen.` : "Alle Verse sind schon im Wiederholen.");
+        notify(added ? `${added} Verse wurden ins Wiederholen aufgenommen.` : "Alle Verse sind schon im Wiederholen.");
       }
       draw();
     };
@@ -831,9 +838,9 @@
       if (e.target.id !== "imp" || !e.target.files[0]) return;
       try {
         S.importJSON(await e.target.files[0].text());
-        alert("Sicherung geladen.");
-        render();
-      } catch (err) { alert("Diese Datei ist keine gültige Sicherung."); }
+        await render();
+        notify("Sicherung geladen.");
+      } catch (err) { notify("Diese Datei ist keine gültige Sicherung."); }
     };
     view.onclick = async (e) => {
       const t = e.target.closest("[data-act]");
@@ -849,7 +856,7 @@
         a.href = URL.createObjectURL(blob); a.download = name; a.click();
         setTimeout(() => URL.revokeObjectURL(a.href), 2000);
       }
-      if (t.dataset.act === "reset" && confirm("Wirklich den ganzen Fortschritt löschen?")) { S.reset(); render(); }
+      if (t.dataset.act === "reset") ask("Wirklich den ganzen Fortschritt löschen?", "Löschen", () => { S.reset(); render(); });
     };
   }, { tab: "more" });
 
