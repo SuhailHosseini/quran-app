@@ -227,3 +227,38 @@ main { max-width: 680px; margin: 0 auto; padding: 16px; outline: none; }
 input[type=range] { width: 100%; accent-color: var(--brand); }
 table.t { width: 100%; border-collapse: collapse; font-size: .9rem; }
 table.t td { padding: 6px 4px; border-bottom: 1px solid var(--line); vertical-align: top; }
+
+/* Wissen & Spiel */
+.gear { text-decoration: none; color: var(--muted); font-size: 1.35rem; padding: 0 0 0 10px; line-height: 1; }
+.art { display: block; width: 100%; height: auto; border-radius: 14px; overflow: hidden; }
+.art svg { display: block; width: 100%; height: auto; }
+.cat-tile { display: block; text-decoration: none; color: inherit; background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; box-shadow: var(--shadow); }
+.cat-tile .art { border-radius: 0; }
+.cat-tile .cap { padding: 10px 12px; }
+.cat-tile .cap b { display: block; font-size: .95rem; }
+.cat-tile .cap span { font-size: .78rem; color: var(--muted); }
+.hero { position: relative; border-radius: var(--radius); overflow: hidden; margin-bottom: 14px; }
+.hero .art { border-radius: 0; }
+.hero .over { position: absolute; left: 0; right: 0; bottom: 0; padding: 14px; color: #fff; background: linear-gradient(transparent, rgba(0,0,0,.65)); }
+.hero .over h2 { margin: 0; font-size: 1.25rem; }
+.fact { border-left: 4px solid var(--c, var(--brand)); }
+.fact h3 { margin: 0 0 4px; font-size: 1rem; }
+.src { font-size: .78rem; color: var(--muted); margin-top: 6px; }
+.src::before { content: "Quelle: "; font-weight: 600; }
+.levels { display: grid; gap: 10px; }
+.level { display: flex; gap: 12px; align-items: center; background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 10px; text-decoration: none; color: inherit; box-shadow: var(--shadow); }
+.level .thumb { width: 84px; flex: none; border-radius: 10px; overflow: hidden; }
+.level .thumb svg { display: block; width: 100%; height: auto; }
+.level.locked { opacity: .5; pointer-events: none; }
+.stars { color: var(--gold); letter-spacing: 2px; font-size: 1rem; }
+.stars .off { color: var(--line); }
+.hearts { font-size: 1.1rem; letter-spacing: 2px; color: var(--danger); }
+.timer { height: 8px; border-radius: 4px; background: var(--line); overflow: hidden; margin-bottom: 12px; }
+.timer i { display: block; height: 100%; background: var(--gold); transition: width 1s linear; }
+.tf-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 14px; }
+.tf-btns button { border: 0; border-radius: 14px; padding: 18px 8px; font-size: 1.1rem; font-weight: 700; color: #fff; cursor: pointer; }
+.statement { font-size: 1.2rem; font-weight: 600; text-align: center; min-height: 4.5em; display: grid; place-items: center; }
+.flash-ok { animation: ok .35s; } .flash-bad { animation: bad .35s; }
+@keyframes ok { 50% { box-shadow: 0 0 0 4px var(--ok); } }
+@keyframes bad { 50% { box-shadow: 0 0 0 4px var(--danger); } }
+@media (prefers-reduced-motion: reduce) { .flash-ok, .flash-bad { animation: none; } .timer i { transition: none; } }

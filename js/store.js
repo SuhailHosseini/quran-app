@@ -9,6 +9,8 @@
     words: {},    // Wort-ID -> Karte
     days: {},     // "2026-12-16" -> Anzahl bearbeiteter Karten
     lastSurah: null,
+    quiz: {},     // Level-ID -> beste Sterne (0–3)
+    blitzBest: 0,
     settings: { arSize: 1.9, showDe: true, tajweed: false, newWordsPerDay: 10 },
   });
 
@@ -82,6 +84,18 @@
   const due = (map) => Object.keys(map).filter((k) => map[k].due <= today());
   const newWordsToday = () => Object.values(state.words).filter((c) => c.added === today()).length;
 
+  function setLevelStars(id, stars) {
+    state.quiz = state.quiz || {};
+    if (stars > (state.quiz[id] || 0)) state.quiz[id] = stars;
+    logActivity();
+    save();
+  }
+  function setBlitz(score) {
+    if (score > (state.blitzBest || 0)) state.blitzBest = score;
+    logActivity();
+    save();
+  }
+
   function exportJSON() { return JSON.stringify(state, null, 1); }
   function importJSON(text) {
     const data = JSON.parse(text);
@@ -95,6 +109,6 @@
   window.Store = {
     get state() { return state; },
     save, schedule, gradeVerse, gradeWord, due, today, streak, logActivity, newWordsToday,
-    exportJSON, importJSON, reset, dateStr,
+    exportJSON, importJSON, reset, dateStr, setLevelStars, setBlitz,
   };
 })();

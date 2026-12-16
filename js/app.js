@@ -176,6 +176,7 @@
       <ul class="list">
         ${last ? `<li><a href="#/hifz/${last.n}"><span class="num">${last.n}</span><span class="li-main"><span class="t">${h(last.name)} auswendig lernen</span><span class="s">${progressText(last)}</span></span><span class="ar-name">${h(last.ar)}</span></a></li>` : `<li><a href="#/hifz"><span class="num">◉</span><span class="li-main"><span class="t">Mit Hifz anfangen</span><span class="s">Empfehlung: Al-Fātiḥa, dann die kurzen Suren aus Juz ʿAmma</span></span></a></li>`}
         <li><a href="#/words/new"><span class="num">ع</span><span class="li-main"><span class="t">Neue Wörter lernen</span><span class="s">${nWords} von 1000 häufigsten Wörtern gelernt</span></span></a></li>
+        <li><a href="#/wissen"><span class="num">✦</span><span class="li-main"><span class="t">Wissen über den Koran</span><span class="s">Wissenskarten, Quiz-Reise und Blitzrunde</span></span></a></li>
         <li><a href="#/learn"><span class="num">۞</span><span class="li-main"><span class="t">Lesen lernen</span><span class="s">Waqf-Zeichen, besondere Zeichen, Tajweed-Farben</span></span></a></li>
       </ul>
       <div class="section-title">Dein Stand</div>
@@ -786,6 +787,153 @@
     };
     draw();
   }, { tab: "words", parent: "#/words" });
+
+  /* ---------- Wissen über den Koran ---------- */
+  const W = window.WISSEN;
+  const MASTER = { id: "meister", title: "Meister-Level", sub: "Fragen aus allen Themen", art: "numbers", color: "#b88a2e" };
+  const LEVELS = W.cats.concat([MASTER]);
+  const starsHTML = (n) => `<span class="stars">${[1, 2, 3].map((i) => (i <= n ? "★" : `<span class="off">★</span>`)).join("")}</span>`;
+  const levelStars = (id) => (S.state.quiz || {})[id] || 0;
+  const unlocked = (i) => i === 0 || levelStars(LEVELS[i - 1].id) > 0;
+
+  route(/^\/wissen$/, async () => {
+    setTitle("Wissen über den Koran");
+    const total = LEVELS.reduce((a, l) => a + levelStars(l.id), 0);
+    view.innerHTML = `
+      <div class="hero"><div class="art">${W.art.hira}</div><div class="over"><h2>Wissen über den Koran</h2><div class="small">Offenbarung, Sammlung, Zahlen, Propheten – mit Quellen</div></div></div>
+      <div class="grid2">
+        <a class="tile primary" href="#/wissen/reise"><div class="big">★ ${total}/${LEVELS.length * 3}</div><div class="lbl">Quiz-Reise mit ${LEVELS.length} Leveln</div></a>
+        <a class="tile" href="#/wissen/blitz"><div class="big">⚡ ${S.state.blitzBest || 0}</div><div class="lbl">Blitzrunde: Wahr oder falsch? (Rekord)</div></a>
+      </div>
+      <div class="section-title">Wissenskarten</div>
+      <div class="grid2">${W.cats.map((c) => `<a class="cat-tile" href="#/wissen/k/${c.id}"><div class="art">${W.art[c.art]}</div><div class="cap"><b>${h(c.title)}</b><span>${c.facts.length} Karten</span></div></a>`).join("")}</div>
+      <p class="notice">Jede Karte nennt ihre Quelle: Koranvers, Hadith-Sammlung (z. B. Sahih al-Bukhari) oder „gezählt im Tanzil-Text“ – diese Zahlen wurden direkt im geprüften Koran-Text dieser App nachgezählt.</p>`;
+  }, { tab: "wissen" });
+
+  route(/^\/wissen\/k\/([a-z]+)$/, async (m) => {
+    const c = W.cats.find((x) => x.id === m[1]);
+    if (!c) { location.hash = "#/wissen"; return; }
+    setTitle(c.title);
+    view.innerHTML = `<div class="hero"><div class="art">${W.art[c.art]}</div><div class="over"><h2>${h(c.title)}</h2><div class="small">${h(c.sub)}</div></div></div>
+      ${c.facts.map(([t, txt, src]) => `<div class="card fact" style="--c:${c.color}"><h3>${h(t)}</h3><p>${h(txt)}</p><div class="src">${h(src)}</div></div>`).join("")}
+      <a class="btn primary block" href="#/wissen/play/${c.id}">Quiz zu diesem Thema</a>`;
+  }, { tab: "wissen", parent: "#/wissen" });
+
+  route(/^\/wissen\/reise$/, async () => {
+    setTitle("Quiz-Reise");
+    view.innerHTML = `<p class="muted">Löse ein Level mit mindestens einem Stern, um das nächste freizuschalten. Du hast pro Level 3 Herzen ♥.</p>
+      <div class="levels">${LEVELS.map((l, i) => {
+        const open = unlocked(i);
+        return `<a class="level ${open ? "" : "locked"}" href="#/wissen/play/${l.id}"><span class="thumb">${W.art[l.art]}</span><span class="li-main"><span class="t">Level ${i + 1}: ${h(l.title)}</span><span class="s">${open ? h(l.sub) : "🔒 Noch gesperrt"}</span>${starsHTML(levelStars(l.id))}</span></a>`;
+      }).join("")}</div>`;
+  }, { tab: "wissen", parent: "#/wissen" });
+
+  route(/^\/wissen\/play\/([a-z]+)$/, async (m) => {
+    const idx = LEVELS.findIndex((l) => l.id === m[1]);
+    if (idx < 0) { location.hash = "#/wissen"; return; }
+    const lvl = LEVELS[idx];
+    setTitle(lvl.title);
+    const pool = lvl.id === "meister" ? W.cats.flatMap((c) => c.quiz) : W.cats[idx].quiz;
+    const qs = shuffle(pool).slice(0, lvl.id === "meister" ? 10 : 8).map(([q, opts, right, why]) => {
+      const o = shuffle(opts.map((t, i) => ({ t, ok: i === right })));
+      return { q, o, why };
+    });
+    const st = { k: 0, hearts: 3, wrong: 0, answered: null };
+    function draw() {
+      if (st.hearts <= 0) {
+        view.innerHTML = `<div class="card center"><div class="art">${W.art[lvl.art]}</div><h2 style="margin-top:12px">Keine Herzen mehr</h2><p>Kein Problem – lies die Wissenskarten und versuch es nochmal!</p>
+          <div class="btn-row">${lvl.id !== "meister" ? `<a class="btn" href="#/wissen/k/${lvl.id}">Karten lesen</a>` : ""}<button class="btn primary" data-act="again">Nochmal</button></div></div>`;
+        return;
+      }
+      if (st.k >= qs.length) {
+        const stars = st.wrong === 0 ? 3 : st.wrong === 1 ? 2 : 1;
+        S.setLevelStars(lvl.id, stars);
+        const next = LEVELS[idx + 1];
+        view.innerHTML = `<div class="card center"><div class="art">${W.art[lvl.art]}</div>
+          <h2 style="margin-top:12px">Level geschafft! Mā shāʾ Allāh</h2><div style="font-size:2rem">${starsHTML(stars)}</div>
+          <p>${qs.length - st.wrong} von ${qs.length} richtig</p>
+          <div class="btn-row"><button class="btn" data-act="again">Nochmal</button>${next ? `<a class="btn primary" href="#/wissen/play/${next.id}">Nächstes Level</a>` : `<a class="btn primary" href="#/wissen/reise">Übersicht</a>`}</div></div>`;
+        return;
+      }
+      const q = qs[st.k];
+      view.innerHTML = `<div class="row" style="margin-bottom:8px"><span class="hearts">${"♥".repeat(st.hearts)}<span style="opacity:.25">${"♥".repeat(3 - st.hearts)}</span></span><span class="spacer"></span><span class="small muted">Frage ${st.k + 1} / ${qs.length}</span></div>
+        <div class="progress-dots">${qs.map((_, i) => `<i class="${i < st.k ? "done" : ""}"></i>`).join("")}</div>
+        <div class="card"><p style="font-size:1.1rem;font-weight:600;margin-top:0">${h(q.q)}</p>
+          <div class="options">${q.o.map((o, i) => {
+            let cls = "opt";
+            if (st.answered !== null) { if (o.ok) cls += " right"; else if (i === st.answered) cls += " wrong"; }
+            return `<button class="${cls}" data-opt="${i}">${h(o.t)}</button>`;
+          }).join("")}</div>
+          ${st.answered !== null ? `<p class="src" style="margin-top:12px">${h(q.why)}</p><button class="btn primary block" style="margin-top:10px" data-act="next">Weiter</button>` : ""}</div>`;
+    }
+    view.onclick = (e) => {
+      const t = e.target.closest("[data-act],[data-opt]");
+      if (!t) return;
+      if (t.dataset.opt && st.answered === null) {
+        st.answered = Number(t.dataset.opt);
+        if (!qs[st.k].o[st.answered].ok) { st.wrong++; st.hearts--; }
+      }
+      if (t.dataset.act === "next") { st.k++; st.answered = null; }
+      if (t.dataset.act === "again") { render(); return; }
+      draw();
+    };
+    draw();
+  }, { tab: "wissen", parent: "#/wissen/reise" });
+
+  route(/^\/wissen\/blitz$/, async () => {
+    setTitle("Blitzrunde");
+    const SECONDS = 60;
+    const st = { running: false, left: SECONDS, score: 0, list: [], i: 0, mistakes: [], timer: null };
+    function stop() { if (st.timer) { clearInterval(st.timer); st.timer = null; } }
+    function draw() {
+      if (!st.running && st.left === SECONDS) {
+        view.innerHTML = `<div class="card center"><div class="art">${W.art.lamp}</div><h2 style="margin-top:12px">⚡ Wahr oder falsch?</h2>
+          <p>Du hast ${SECONDS} Sekunden. Beantworte so viele Aussagen über den Koran wie möglich.</p><p class="muted small">Dein Rekord: ${S.state.blitzBest || 0}</p>
+          <button class="btn primary block" data-act="start">Los geht's</button></div>`;
+        return;
+      }
+      if (!st.running) {
+        const rec = st.score > 0 && st.score >= (S.state.blitzBest || 0);
+        view.innerHTML = `<div class="card center"><h2>${st.score} richtig ${rec ? "– neuer Rekord! 🎉" : ""}</h2><p class="muted small">Rekord: ${S.state.blitzBest || 0}</p>
+          ${st.mistakes.length ? `<div style="text-align:left"><p class="small"><b>Das solltest du dir merken:</b></p>${st.mistakes.map((x) => `<p class="small">• ${h(x[0])}<br><span class="muted">${h(x[2])}</span></p>`).join("")}</div>` : "<p>Keine Fehler – sehr stark!</p>"}
+          <div class="btn-row"><a class="btn" href="#/wissen">Zurück</a><button class="btn primary" data-act="start">Nochmal</button></div></div>`;
+        return;
+      }
+      const s = st.list[st.i % st.list.length];
+      view.innerHTML = `<div class="row" style="margin-bottom:6px"><b>⚡ ${st.score}</b><span class="spacer"></span><span class="small muted">${st.left} s</span></div>
+        <div class="timer"><i style="width:${(100 * st.left) / SECONDS}%"></i></div>
+        <div class="card" id="bcard"><div class="statement">${h(s[0])}</div>
+        <div class="tf-btns"><button class="g1" data-tf="0">✗ Falsch</button><button class="g3" data-tf="1">✓ Wahr</button></div></div>`;
+    }
+    function tick() {
+      st.left--;
+      const bar = view.querySelector(".timer i");
+      if (st.left <= 0) { stop(); st.running = false; st.left = 0; S.setBlitz(st.score); draw(); return; }
+      if (bar) { bar.style.width = `${(100 * st.left) / SECONDS}%`; const lab = view.querySelector(".row .muted"); if (lab) lab.textContent = `${st.left} s`; }
+    }
+    view.onclick = (e) => {
+      const t = e.target.closest("[data-act],[data-tf]");
+      if (!t) return;
+      if (t.dataset.act === "start") {
+        stop();
+        Object.assign(st, { running: true, left: SECONDS, score: 0, list: shuffle(W.tf), i: 0, mistakes: [] });
+        st.timer = setInterval(tick, 1000);
+        draw();
+        return;
+      }
+      if (t.dataset.tf && st.running) {
+        const s = st.list[st.i % st.list.length];
+        const ok = (t.dataset.tf === "1") === s[1];
+        if (ok) st.score++; else if (!st.mistakes.includes(s)) st.mistakes.push(s);
+        st.i++;
+        draw();
+        const card = document.getElementById("bcard");
+        if (card) card.classList.add(ok ? "flash-ok" : "flash-bad");
+      }
+    };
+    draw();
+    return stop;
+  }, { tab: "wissen", parent: "#/wissen" });
 
   /* ---------- Mehr: Fortschritt, Einstellungen, Sicherung ---------- */
   route(/^\/more$/, async () => {
