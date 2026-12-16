@@ -790,23 +790,28 @@
 
   /* ---------- Wissen über den Koran ---------- */
   const W = window.WISSEN;
-  const MASTER = { id: "meister", title: "Meister-Level", sub: "Fragen aus allen Themen", art: "numbers", color: "#b88a2e" };
-  const LEVELS = W.cats.concat([MASTER]);
+  const MASTERS = [
+    { id: "meister", group: "koran", title: "Meister: Koran", sub: "Gemischte Fragen über den Koran", art: "numbers", color: "#b88a2e" },
+    { id: "meister2", group: "menschen", title: "Meister: Menschen", sub: "Gemischte Fragen über Propheten, Gefährten und Gelehrte", art: "books", color: "#6b3fa0" },
+  ];
+  const LEVELS = W.groups.flatMap(([g]) => W.cats.filter((c) => c.group === g).concat(MASTERS.filter((m) => m.group === g)));
   const starsHTML = (n) => `<span class="stars">${[1, 2, 3].map((i) => (i <= n ? "★" : `<span class="off">★</span>`)).join("")}</span>`;
   const levelStars = (id) => (S.state.quiz || {})[id] || 0;
-  const unlocked = (i) => i === 0 || levelStars(LEVELS[i - 1].id) > 0;
+  // In jedem Abschnitt ist das erste Level offen; danach schaltet ein Stern das nächste frei.
+  const unlocked = (i) => i === 0 || LEVELS[i - 1].group !== LEVELS[i].group || levelStars(LEVELS[i - 1].id) > 0;
+  const isMaster = (l) => l.id.startsWith("meister");
 
   route(/^\/wissen$/, async () => {
-    setTitle("Wissen über den Koran");
+    setTitle("Wissen");
     const total = LEVELS.reduce((a, l) => a + levelStars(l.id), 0);
     view.innerHTML = `
-      <div class="hero"><div class="art">${W.art.hira}</div><div class="over"><h2>Wissen über den Koran</h2><div class="small">Offenbarung, Sammlung, Zahlen, Propheten – mit Quellen</div></div></div>
+      <div class="hero"><div class="art">${W.art.hira}</div><div class="over"><h2>Wissen</h2><div class="small">Über den Koran und die Menschen im Islam – mit Quellen</div></div></div>
       <div class="grid2">
         <a class="tile primary" href="#/wissen/reise"><div class="big">★ ${total}/${LEVELS.length * 3}</div><div class="lbl">Quiz-Reise mit ${LEVELS.length} Leveln</div></a>
         <a class="tile" href="#/wissen/blitz"><div class="big">⚡ ${S.state.blitzBest || 0}</div><div class="lbl">Blitzrunde: Wahr oder falsch? (Rekord)</div></a>
       </div>
-      <div class="section-title">Wissenskarten</div>
-      <div class="grid2">${W.cats.map((c) => `<a class="cat-tile" href="#/wissen/k/${c.id}"><div class="art">${W.art[c.art]}</div><div class="cap"><b>${h(c.title)}</b><span>${c.facts.length} Karten</span></div></a>`).join("")}</div>
+      ${W.groups.map(([g, label]) => `<div class="section-title">${h(label)}</div>
+      <div class="grid2">${W.cats.filter((c) => c.group === g).map((c) => `<a class="cat-tile" href="#/wissen/k/${c.id}"><div class="art">${W.art[c.art]}</div><div class="cap"><b>${h(c.title)}</b><span>${c.facts.length} Karten · ${c.quiz.length} Fragen</span></div></a>`).join("")}</div>`).join("")}
       <p class="notice">Jede Karte nennt ihre Quelle: Koranvers, Hadith-Sammlung (z. B. Sahih al-Bukhari) oder „gezählt im Tanzil-Text“ – diese Zahlen wurden direkt im geprüften Koran-Text dieser App nachgezählt.</p>`;
   }, { tab: "wissen" });
 
@@ -822,19 +827,21 @@
   route(/^\/wissen\/reise$/, async () => {
     setTitle("Quiz-Reise");
     view.innerHTML = `<p class="muted">Löse ein Level mit mindestens einem Stern, um das nächste freizuschalten. Du hast pro Level 3 Herzen ♥.</p>
-      <div class="levels">${LEVELS.map((l, i) => {
+      ${W.groups.map(([g, label]) => `<div class="section-title">${h(label)}</div><div class="levels">${LEVELS.map((l, i) => {
+        if (l.group !== g) return "";
         const open = unlocked(i);
-        return `<a class="level ${open ? "" : "locked"}" href="#/wissen/play/${l.id}"><span class="thumb">${W.art[l.art]}</span><span class="li-main"><span class="t">Level ${i + 1}: ${h(l.title)}</span><span class="s">${open ? h(l.sub) : "🔒 Noch gesperrt"}</span>${starsHTML(levelStars(l.id))}</span></a>`;
-      }).join("")}</div>`;
+        const nr = LEVELS.slice(0, i + 1).filter((x) => x.group === g).length;
+        return `<a class="level ${open ? "" : "locked"}" href="#/wissen/play/${l.id}"><span class="thumb">${W.art[l.art]}</span><span class="li-main"><span class="t">Level ${nr}: ${h(l.title)}</span><span class="s">${open ? h(l.sub) : "🔒 Noch gesperrt"}</span>${starsHTML(levelStars(l.id))}</span></a>`;
+      }).join("")}</div>`).join("")}`;
   }, { tab: "wissen", parent: "#/wissen" });
 
-  route(/^\/wissen\/play\/([a-z]+)$/, async (m) => {
+  route(/^\/wissen\/play\/([a-z0-9]+)$/, async (m) => {
     const idx = LEVELS.findIndex((l) => l.id === m[1]);
     if (idx < 0) { location.hash = "#/wissen"; return; }
     const lvl = LEVELS[idx];
     setTitle(lvl.title);
-    const pool = lvl.id === "meister" ? W.cats.flatMap((c) => c.quiz) : W.cats[idx].quiz;
-    const qs = shuffle(pool).slice(0, lvl.id === "meister" ? 10 : 8).map(([q, opts, right, why]) => {
+    const pool = isMaster(lvl) ? W.cats.filter((c) => c.group === lvl.group).flatMap((c) => c.quiz) : lvl.quiz;
+    const qs = shuffle(pool).slice(0, isMaster(lvl) ? 12 : 10).map(([q, opts, right, why]) => {
       const o = shuffle(opts.map((t, i) => ({ t, ok: i === right })));
       return { q, o, why };
     });
@@ -842,13 +849,13 @@
     function draw() {
       if (st.hearts <= 0) {
         view.innerHTML = `<div class="card center"><div class="art">${W.art[lvl.art]}</div><h2 style="margin-top:12px">Keine Herzen mehr</h2><p>Kein Problem – lies die Wissenskarten und versuch es nochmal!</p>
-          <div class="btn-row">${lvl.id !== "meister" ? `<a class="btn" href="#/wissen/k/${lvl.id}">Karten lesen</a>` : ""}<button class="btn primary" data-act="again">Nochmal</button></div></div>`;
+          <div class="btn-row">${!isMaster(lvl) ? `<a class="btn" href="#/wissen/k/${lvl.id}">Karten lesen</a>` : ""}<button class="btn primary" data-act="again">Nochmal</button></div></div>`;
         return;
       }
       if (st.k >= qs.length) {
         const stars = st.wrong === 0 ? 3 : st.wrong === 1 ? 2 : 1;
         S.setLevelStars(lvl.id, stars);
-        const next = LEVELS[idx + 1];
+        const next = LEVELS[idx + 1] && LEVELS[idx + 1].group === lvl.group ? LEVELS[idx + 1] : null;
         view.innerHTML = `<div class="card center"><div class="art">${W.art[lvl.art]}</div>
           <h2 style="margin-top:12px">Level geschafft! Mā shāʾ Allāh</h2><div style="font-size:2rem">${starsHTML(stars)}</div>
           <p>${qs.length - st.wrong} von ${qs.length} richtig</p>

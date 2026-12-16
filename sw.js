@@ -1,8 +1,8 @@
 /* Offline-Unterstützung: App-Dateien und Juz ʿAmma werden beim ersten Öffnen gespeichert,
    alle anderen Suren, sobald man sie einmal öffnet. */
-const VERSION = "hifz-v2";
+const VERSION = "hifz-v3";
 const CORE = [
-  "./", "index.html", "css/app.css", "js/store.js", "js/wissen.js", "js/app.js", "manifest.webmanifest",
+  "./", "index.html", "css/app.css", "js/store.js", "js/menschen.js", "js/wissen.js", "js/app.js", "manifest.webmanifest",
   "fonts/amiri-quran.woff2", "icons/icon-192.png", "icons/icon-512.png", "icons/apple-touch-icon.png",
   "data/surahs.json", "data/words.json", "data/waqf.json", "data/LICENSE-TANZIL.txt",
   "data/s/1.json",

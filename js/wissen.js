@@ -171,5 +171,14 @@
     ["Jibrīl ging den Koran jeden Ramadan mit dem Propheten ﷺ durch.", true, "Richtig – Sahih al-Bukhari 4998."],
   ];
 
-  window.WISSEN = { art, cats, tf, S };
+  cats.forEach((c) => { c.group = "koran"; });
+  const M = window.MENSCHEN || { art: {}, cats: [], tf: [] };
+  M.cats.forEach((c) => { c.group = "menschen"; });
+  window.WISSEN = {
+    art: Object.assign({}, art, M.art),
+    cats: cats.concat(M.cats),
+    groups: [["koran", "Über den Koran"], ["menschen", "Menschen im Islam"]],
+    tf: tf.concat(M.tf),
+    S,
+  };
 })();
