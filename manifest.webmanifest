@@ -1,0 +1,15 @@
+{
+  "name": "Hifz – Koran lernen",
+  "short_name": "Hifz",
+  "description": "Koran auswendig lernen, Koran-Arabisch und richtig lesen – kostenlos und offline.",
+  "lang": "de",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f7f4ec",
+  "theme_color": "#0f5b4b",
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
+}
